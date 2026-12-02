@@ -23,3 +23,7 @@ libaoctools.a
 
 # Rust build directory
 **/target/
+
+# Zig build directory and cache
+**/zig-out/
+**/.zig-cache/
