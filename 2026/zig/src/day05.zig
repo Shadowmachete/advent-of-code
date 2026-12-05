@@ -139,7 +139,6 @@ pub fn main(init: std.process.Init) !void {
 
     std.debug.print("{any}\n", .{buttons.items});
 
-    try seen.put(0, true);
     var part1: u64 = 0;
     var part2: u64 = 0;
 
@@ -194,45 +193,27 @@ pub fn main(init: std.process.Init) !void {
     //     }
     // }
 
-    var values: std.AutoHashMap(u64, bool) = .init(allocator);
-    defer values.deinit();
+    var values: std.Deque(struct { depth: u64, val: u64 }) = try .initCapacity(allocator, 1);
+    defer values.deinit(allocator);
 
-    try values.put(0, true);
+    try values.pushBack(allocator, .{ .depth = 0, .val = 0 });
 
-    var depth: usize = 1;
-    while (true) : (depth += 1) {
-        var next_values: std.AutoHashMap(u64, bool) = .init(allocator);
-        defer next_values.deinit();
+    while (values.len > 0) {
+        const item = values.popFront().?;
+        const depth = item.depth;
+        const value = item.val;
 
-        var values_it = values.iterator();
-        while (values_it.next()) |value| {
-            for (0..buttons.items.len) |i| {
-                const button = buttons.items[i];
-                var result = button.operate(value.key_ptr.*);
-                if (result > 9999) result = value.key_ptr.*;
+        if (seen.contains(value)) continue;
 
-                if (!next_values.contains(result))
-                    try next_values.put(result, true);
-            }
+        if (depth <= 3) part1 += value;
+        part2 += value;
+
+        try seen.put(value, true);
+
+        for (0..buttons.items.len) |i| {
+            const result = buttons.items[i].operate(value);
+            if (result <= 9999) try values.pushBack(allocator, .{ .depth = depth + 1, .val = result });
         }
-
-        var done = true;
-
-        var next_values_it = next_values.iterator();
-        while (next_values_it.next()) |value| {
-            if (!seen.contains(value.key_ptr.*)) {
-                done = false;
-                try seen.put(value.key_ptr.*, true);
-                if (depth <= 3) part1 += value.key_ptr.*;
-                part2 += value.key_ptr.*;
-            }
-        }
-
-        values.deinit();
-        values = next_values;
-        next_values = .init(allocator);
-
-        if (done) break;
     }
 
     std.debug.print("part 1: {d}\n", .{part1});
