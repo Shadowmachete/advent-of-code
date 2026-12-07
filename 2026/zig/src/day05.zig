@@ -124,7 +124,7 @@ pub fn main(init: std.process.Init) !void {
     // var fixed_reader = std.Io.Reader.fixed("[9] [*9] [/2] [1->9] [oct] [bksp]");
     // const reader = &fixed_reader;
 
-    var seen: std.AutoHashMap(u64, bool) = .init(allocator);
+    var seen: std.AutoHashMap(u64, void) = .init(allocator);
     defer seen.deinit();
 
     var buttons: std.ArrayList(Button) = .empty;
@@ -208,7 +208,7 @@ pub fn main(init: std.process.Init) !void {
         if (depth <= 3) part1 += value;
         part2 += value;
 
-        try seen.put(value, true);
+        try seen.put(value, {});
 
         for (0..buttons.items.len) |i| {
             const result = buttons.items[i].operate(value);
