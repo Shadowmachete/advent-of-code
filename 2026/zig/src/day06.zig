@@ -112,6 +112,7 @@ pub fn main(init: std.process.Init) !void {
     std.debug.print("part 1: {d}\n", .{current.key});
 
     // TODO: i am very confused by part 2
+    // seems it can be done graphically but i dont really care so much about that aspect of solving the problem so i shall leave it here
 
     // var values: std.Deque(struct { id: u16, coords: struct { row: u16, col: u16 } }) = try .initCapacity(allocator, 3);
     // defer values.deinit(allocator);
