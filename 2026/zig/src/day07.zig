@@ -1,30 +1,5 @@
 const std = @import("std");
 
-const Coordinate = struct {
-    x: i32,
-    y: i32,
-
-    pub fn fromString(coordinate: []const u8) !Coordinate {
-        var split_it = std.mem.splitScalar(u8, coordinate, ',');
-
-        const x = try std.fmt.parseInt(i32, split_it.next().?, 10);
-        const y = try std.fmt.parseInt(i32, split_it.next().?, 10);
-
-        return .{ .x = x, .y = y };
-    }
-
-    pub fn format(self: Coordinate, writer: *std.Io.Writer) !void {
-        try writer.print("({d},{d})", .{ self.x, self.y });
-    }
-
-    pub fn add(self: Coordinate, vec: Vec2) Coordinate {
-        return .{
-            .x = self.x + vec.x,
-            .y = self.y + vec.y,
-        };
-    }
-};
-
 const Vec2 = struct {
     x: i32,
     y: i32,
@@ -39,18 +14,41 @@ const Vec2 = struct {
     }
 
     pub fn format(self: Vec2, writer: *std.Io.Writer) !void {
-        try writer.print("({d}, {d})", .{ self.x, self.y });
+        try writer.print("({d},{d})", .{ self.x, self.y });
+    }
+
+    pub fn add(self: Vec2, other: Vec2) Vec2 {
+        return .{
+            .x = self.x + other.x,
+            .y = self.y + other.y,
+        };
+    }
+
+    pub fn sub(self: Vec2, other: Vec2) Vec2 {
+        return .{
+            .x = self.x - other.x,
+            .y = self.y - other.y,
+        };
+    }
+
+    pub fn mid(self: Vec2, other: Vec2) Vec2 {
+        return .{
+            .x = @divExact(self.x + other.x, 2),
+            .y = @divExact(self.y + other.y, 2),
+        };
     }
 };
 
+const Variable = []const u8;
+
 const Instruction = struct {
-    label: []const u8,
-    operation: union(enum) { absolute: Coordinate, offset: struct {
+    label: Variable,
+    operation: union(enum) { absolute: Vec2, offset: struct {
         offs: Vec2,
-        label: []const u8,
+        label: Variable,
     }, between: struct {
-        label1: []const u8,
-        label2: []const u8,
+        label1: Variable,
+        label2: Variable,
     } },
 
     pub fn fromString(instruction: []const u8) !Instruction {
@@ -71,9 +69,7 @@ const Instruction = struct {
         }
 
         if (std.mem.eql(u8, next, "at")) {
-            const coord = split_it.next().?;
-
-            return .{ .label = label, .operation = .{ .absolute = try Coordinate.fromString(coord) } };
+            return .{ .label = label, .operation = .{ .absolute = try Vec2.fromString(split_it.next().?) } };
         }
 
         const offs = try Vec2.fromString(next);
@@ -92,7 +88,7 @@ const Instruction = struct {
         }
     }
 
-    pub fn calculate(self: Instruction, instructions: *std.StringHashMap(Instruction)) !Coordinate {
+    pub fn calculate(self: Instruction, instructions: *std.StringHashMap(Instruction)) !Vec2 {
         switch (self.operation) {
             .absolute => |coordinate| return coordinate,
             .offset => |offset| {
@@ -106,10 +102,7 @@ const Instruction = struct {
                 const label1_coord = try calculate(label1_instr, instructions);
                 const label2_coord = try calculate(label2_instr, instructions);
 
-                return .{
-                    .x = @divExact(label1_coord.x + label2_coord.x, 2),
-                    .y = @divExact(label1_coord.y + label2_coord.y, 2),
-                };
+                return label1_coord.mid(label2_coord);
             },
         }
     }
@@ -138,7 +131,6 @@ pub fn main(init: std.process.Init) !void {
         const stable_line = try storage.dupe(u8, line);
         const instr = try Instruction.fromString(stable_line);
 
-        // std.debug.print("{f}\n", .{instr});
         try instructions.put(instr.label, instr);
     }
 

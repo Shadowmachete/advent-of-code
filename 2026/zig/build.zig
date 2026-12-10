@@ -18,6 +18,7 @@ pub fn build(b: *std.Build) void {
         "day05",
         "day06",
         "day07",
+        "day07_rref",
         "day08",
         "day09",
         "day10",
